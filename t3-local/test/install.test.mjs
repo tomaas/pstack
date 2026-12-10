@@ -32,11 +32,11 @@ describe("t3-local/install.sh", () => {
     assert.deepEqual(readdirSync(home), []);
   });
 
-  it("links every skill into both folders, and the installed poteto-mode shows the adapter line", () => {
+  it("links every skill into the three global folders, and the installed poteto-mode shows the adapter line", () => {
     const home = tempHome();
     const run = install(home);
     assert.equal(run.status, 0, run.output);
-    for (const folder of [".claude/skills", ".agents/skills"]) {
+    for (const folder of [".claude/skills", ".agents/skills", ".gemini/config/skills"]) {
       assert.match(run.output, new RegExp(`linked ${SKILLS.length} skills into ${home}/${folder.replace(".", "\\.")} \\(0 already linked, 0 kept\\)`));
       assert.deepEqual(readdirSync(join(home, folder)).sort(), [...SKILLS].sort());
       assert.ok(lstatSync(join(home, folder, "poteto-mode")).isSymbolicLink());
@@ -79,6 +79,23 @@ describe("t3-local/install.sh", () => {
     assert.equal(run.status, 0, run.output);
     assert.ok(readFileSync(join(project, ".agents/skills/poteto-mode/SKILL.md"), "utf8").includes(LINE));
     assert.ok(existsSync(join(project, ".claude/skills/setup-pstack/SKILL.md")));
+    assert.ok(!existsSync(join(project, ".gemini")), "a project gets no .gemini folder: Antigravity reads its .agents/skills");
     assert.deepEqual(readdirSync(home), []);
+  });
+
+  it("keeps Antigravity's own skills and counts a link to this checkout as already linked", () => {
+    const home = tempHome();
+    const gemini = join(home, ".gemini/config/skills");
+    mkdirSync(join(gemini, "omarchy"), { recursive: true });
+    writeFileSync(join(gemini, "omarchy/SKILL.md"), "mine\n");
+    mkdirSync(join(gemini, "how"), { recursive: true });
+    writeFileSync(join(gemini, "how/SKILL.md"), "mine too\n");
+    const run = install(home);
+    assert.equal(run.status, 0, run.output);
+    assert.equal(readFileSync(join(gemini, "omarchy/SKILL.md"), "utf8"), "mine\n");
+    assert.match(run.output, /keep how \(.*\/\.gemini\/config\/skills\/how exists and is not a link\)/);
+    assert.match(run.output, new RegExp(`linked ${SKILLS.length - 1} skills into ${home}/\\.gemini/config/skills \\(0 already linked, 1 kept\\)`));
+    const again = install(home);
+    assert.match(again.output, new RegExp(`linked 0 skills into ${home}/\\.gemini/config/skills \\(${SKILLS.length - 1} already linked, 1 kept\\)`));
   });
 });

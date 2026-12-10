@@ -27,7 +27,9 @@ pstack/t3-local/install.sh --dry-run
 pstack/t3-local/install.sh
 ```
 
-`t3-local/install.sh` links each skill folder of `harness/pstack/t3/skills` into `~/.claude/skills` (Claude Code sessions) and `~/.agents/skills` (Codex sessions). `--project <dir>` installs into the project's `.claude/skills` and `.agents/skills` instead. `--dry-run` prints what it would do. An entry that already has a skill's name is kept and reported as `keep <name> (...)`, unless it is this checkout's own link. Rerunning it is safe.
+`t3-local/install.sh` links each skill folder of `harness/pstack/t3/skills` into `~/.claude/skills` (Claude Code sessions), `~/.agents/skills` (Codex sessions) and `~/.gemini/config/skills` (Antigravity sessions: Antigravity does not read `~/.agents/skills`, and T3 links its per-session Gemini dir's `config/skills` to `~/.gemini/config/skills`). `--project <dir>` installs into the project's `.claude/skills` and `.agents/skills` instead; Antigravity reads a project's `.agents/skills`, so a project needs no third folder. `--dry-run` prints what it would do. An entry that already has a skill's name is kept and reported as `keep <name> (...)`, unless it is this checkout's own link. Rerunning it is safe.
+
+To remove the links again, delete only the ones that point into this checkout: `find ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills -maxdepth 1 -lname "$(pwd -P)/pstack/harness/pstack/t3/skills/*" -delete` (run from the folder that holds the clone). Other entries stay.
 
 Coming from tomaas/p3-stack, its links point at that checkout and are kept. Remove each one you want replaced with `rm ~/.agents/skills/<name>`, with no trailing slash, then rerun `t3-local/install.sh`.
 
