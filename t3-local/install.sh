@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Links the pstack skills from harness/pstack/t3/skills into the folders T3 Code's sessions read:
-# ~/.claude/skills (Claude Code) and ~/.agents/skills (Codex), or a project's .claude/skills and .agents/skills.
+# ~/.claude/skills (Claude Code), ~/.agents/skills (Codex) and ~/.gemini/config/skills (Antigravity, which does not
+# read ~/.agents/skills), or a project's .claude/skills and .agents/skills (Antigravity reads a project's .agents/skills).
 # An entry that already has a skill's name is kept and reported, unless it is this checkout's own link.
 set -euo pipefail
 
@@ -12,6 +13,7 @@ usage() {
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 SOURCE="$ROOT/harness/pstack/t3/skills"
 base="$HOME"
+project=0
 dry_run=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -19,6 +21,7 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 && -n "$2" ]] || usage
       [[ -d "$2" ]] || { printf 'no project folder at %s\n' "$2" >&2; exit 66; }
       base="$(cd "$2" && pwd -P)"
+      project=1
       shift 2
       ;;
     --dry-run) dry_run=1; shift ;;
@@ -42,7 +45,9 @@ run() {
 }
 
 status=0
-for target in "$base/.claude/skills" "$base/.agents/skills"; do
+targets=("$base/.claude/skills" "$base/.agents/skills")
+[[ "$project" -eq 0 ]] && targets+=("$base/.gemini/config/skills")
+for target in "${targets[@]}"; do
   linked=0
   current=0
   kept=0
